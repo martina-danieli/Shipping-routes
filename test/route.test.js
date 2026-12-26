@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { averageSpeed, bearing, currentLeg, distance, plan, windEffect } from '../lib/route.js';
 
 const read = (f) => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url)));
@@ -61,4 +64,29 @@ test('the route stays at sea, apart from the Suez Canal', () => {
     }
   }
   assert.deepEqual(hits, []);
+});
+
+test('the update script saves good reports and rejects bad ones', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'voyage-'));
+  const file = join(dir, 'voyage.json');
+  const url = (p) => new URL(p, import.meta.url);
+  copyFileSync(url('../data/voyage.json'), file);
+  const next = (h) => new Date(Date.parse(voyage.fix.time) + h * 60e3).toISOString().slice(0, 16) + 'Z';
+  const run = (o) => {
+    const args = Object.entries({ lat: voyage.fix.lat, lon: voyage.fix.lon, speed: 7, course: 200, file, ...o });
+    try {
+      execFileSync('node', [url('../scripts/update-voyage.mjs').pathname, ...args.map(([k, v]) => `--${k}=${v}`)], { stdio: 'pipe' });
+      return 0;
+    } catch (e) { return e.status; }
+  };
+  try {
+    assert.equal(run({ time: next(-60) }), 2, 'older');
+    assert.equal(run({ time: '2099-01-01T00:00Z' }), 1, 'future');
+    assert.equal(run({ time: next(1), lat: voyage.fix.lat - 5 }), 1, 'jump');
+    assert.equal(run({ time: next(1), lat: '' }), 1, 'missing latitude');
+    assert.equal(run({ time: next(1) }), 0, 'good');
+    const saved = JSON.parse(readFileSync(file));
+    assert.equal(saved.fix.speed, 7);
+    assert.deepEqual(saved.route, voyage.route);
+  } finally { rmSync(dir, { recursive: true }); }
 });

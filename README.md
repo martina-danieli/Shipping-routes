@@ -7,16 +7,16 @@ It currently follows the heavy load carrier **Topaz Danube** (IMO 9812262) from 
 ## What is live and what is not
 
 - **Weather is live.** The page asks [Open-Meteo](https://open-meteo.com/) for a new forecast every time it opens. No account or key is needed for non-commercial use.
-- **The ship's position is not live.** It is the last report saved in `data/voyage.json`. The page works out where the ship should be now and says how old the report is.
+- **The ship's position is updated once a day.** A scheduled Claude task runs every morning before 8:00 Dubai time, follows `ISTRUZIONI.md`, saves the latest report in `data/voyage.json` and pushes it, until the ship arrives in Gibraltar. In open sea there may be no new report; the page then estimates where the ship should be and says how old the last one is.
 - **Only Gibraltar is a destination declared by the ship.** Port Said and Hormuz are assumed.
 
 ## Update the position
 
-Edit `fix` in `data/voyage.json` with the latest report and commit. Times are in UTC, speed is in knots, and west and south are negative.
-
-```json
-"fix": { "lat": 50.35169, "lon": -1.06022, "speed": 4.1, "course": 259, "time": "2026-12-24T07:34:00Z", "source": "MyShipTracking (AIS)" }
+```sh
+node scripts/update-voyage.mjs --lat=48.83707 --lon=-6.05075 --speed=7.7 --course=246 --time=2026-12-25T14:04Z --eta=2026-12-31T07:00Z
 ```
+
+Times are in UTC, speed is in knots, and west and south are negative. The script rejects reports that are older than the saved one, in the future, or impossibly far away. Add `--arrived=Gibraltar` when the ship is in port. Then commit and push.
 
 ## Follow another ship
 

@@ -17,7 +17,10 @@ const [voyage, land] = await Promise.all([read('data/voyage.json'), read('data/l
   throw err;
 });
 
-const { vessel, fix, declared } = voyage;
+const { vessel, fix, declared, arrived } = voyage;
+// Once the ship is in port the voyage ends there.
+if (arrived)
+  voyage.route = [...voyage.route.slice(0, voyage.route.findIndex((p) => p.port === arrived.port)), { at: [fix.lat, fix.lon], port: arrived.port }];
 const now = Math.max(Date.now(), Date.parse(fix.time));
 const average = averageSpeed(voyage);
 let speed = +(average ?? fix.speed).toFixed(1);
@@ -234,7 +237,7 @@ function setTime(h) {
     const from = (Math.atan2(-uv[0], -uv[1]) / RAD + 360) % 360;
     text += ` Wind ${knots.toFixed(0)} knots from the ${compass(from)}: ${windEffect(knots, from, ship.heading)}.`;
   }
-  $('readout').textContent = ship.arrived ? 'The ship should have reached the end of the route.' : text;
+  $('readout').textContent = arrived ? `In ${arrived.port}.` : ship.arrived ? 'The ship should have reached the end of the route.' : text;
   drawWind();
   drawTop();
 }
@@ -251,8 +254,8 @@ const row = (cells) => {
 
 function showEtas() {
   $('etas').replaceChildren(...course.etas.map((e) => row([
-    [e.port], [stamp(e.time)],
-    [e.port === declared?.port ? stamp(Date.parse(declared.eta)) : '–'],
+    [e.port], [arrived ? `Arrived, reported ${stamp(Date.parse(arrived.time))}` : stamp(e.time)],
+    [e.port === declared?.port && declared.eta ? stamp(Date.parse(declared.eta)) : '–'],
     [`${Math.round(e.nm).toLocaleString('en-GB')} nm`, true],
   ])));
 }
@@ -268,10 +271,10 @@ async function showWeather() {
     $('days').replaceChildren(...stops.map((s, i) => row([
       [stamp(s.time)], [coord(s.position)],
       [data[i].wind == null ? '–' : `${list(data[i].wind, 'kn')} from ${compass(data[i].from)}`],
-      [effects[i] ?? '–'], [list(data[i].gust, 'kn'), true], [list(data[i].wave, 'm', 1), true],
+      [arrived ? '–' : effects[i] ?? '–'], [list(data[i].gust, 'kn'), true], [list(data[i].wave, 'm', 1), true],
     ])));
     const against = stops.filter((_, i) => effects[i] === 'headwind' && data[i].wind >= 15).map((s) => day(s.time));
-    $('outlook').textContent = against.length
+    $('outlook').textContent = arrived ? `Forecast for ${arrived.port}.` : against.length
       ? `Headwinds of 15 knots or more on ${against.join(', ')}. The ship may slow down, so arrivals could slip.`
       : 'No strong headwinds at the daily positions, so weather is unlikely to delay the ship much.';
   } catch {
@@ -353,9 +356,11 @@ const ago = age < 1 ? 'less than an hour ago' : age < 48 ? `${Math.round(age)} h
 document.title = `${vessel.name} | Shipping routes`;
 $('name').textContent = vessel.name;
 $('status').textContent = `Bound for ${declared?.port ?? course.etas[0]?.port} from ${voyage.departure.port}. Last reported ${ago} at ${coord([fix.lat, fix.lon])}, making ${fix.speed} knots.${age > 36 ? ' That report is old, so treat the estimates below with caution.' : ''}`;
+if (arrived) $('status').textContent = `Arrived in ${arrived.port} from ${voyage.departure.port}. Reported in port on ${stamp(Date.parse(arrived.time))}. Daily updates have ended.`;
 $('source').textContent = fix.source;
 $('speed').value = speed;
-$('basis').textContent = average
+$('speed').parentElement.hidden = Boolean(arrived);
+$('basis').textContent = arrived ? 'This voyage is complete.' : average
   ? `Set to the average since departure, ${average.toFixed(1)} knots. Change it to see how the arrivals move.`
   : 'Set to the last reported speed. Change it to see how the arrivals move.';
 $('ramp').replaceChildren(...RAMP.map(([v, c]) => Object.assign(document.createElement('b'), { textContent: v, style: `background:${c}` })));
