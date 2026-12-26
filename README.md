@@ -41,9 +41,10 @@ npm run search   # http://localhost:8010, needs Node 20 or later
 
 The first time, it asks for your VesselAPI key and saves it in `vesselapi-key.txt`, which git ignores. Never commit that file.
 
-- The free plan has 150 calls a month. A search is one call and a position is another. Searches are remembered for 24 hours and positions for 15 minutes, until you stop the program. Nothing about ships is saved on disk.
+- The free plan has 150 calls a month, and the scheduled Topaz Danube updates can use up to 124 of them if they use the same account. A search is one call and a position is another. Searches are remembered for 24 hours and positions for 15 minutes, until you stop the program. Nothing about ships is saved on disk.
 - VesselAPI receives ships near the coast best and has no satellite data, so ships in mid-ocean can be missing. It looks back 80 hours at most.
 - Do not commit ship data or screenshots of it: this repository is public.
+- Everything about VesselAPI is in `search/vesselapi.js`. To use another provider, such as Datalastic, replace that file with one that returns the same fields, and change the key's name and the provider's terms in `search/server.mjs`, `search/index.html` and `search/strings.js`.
 - `search/land.json` is made by `scripts/build-land.mjs` with the `world` option.
 
 ## Languages
