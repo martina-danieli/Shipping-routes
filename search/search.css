@@ -1,0 +1,11 @@
+#form { margin: 20px 0 8px; } #form label { display: block; margin-bottom: 6px; }
+#form div { display: flex; gap: 8px; max-width: 34rem; }
+#q { flex: 1; min-width: 0; font: inherit; color: inherit; background: transparent; border: 1px solid var(--soft); border-radius: 4px; padding: 8px 10px; }
+#form button { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+#results { list-style: none; margin: 0 0 32px; padding: 0; } #results:empty { display: none; }
+#results li { border-bottom: 1px solid var(--rule); }
+#results button { display: block; width: 100%; padding: 10px 4px; border: 0; text-align: left; }
+#results button:hover b { text-decoration: underline; } #results span { display: block; color: var(--soft); font-size: .95rem; }
+#facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 14px 24px; margin: 0 0 28px; }
+#facts dt { color: var(--soft); font-size: .9rem; } #facts dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+#name { font-size: 1.9rem; } #name:focus { outline: none; } #status { margin-bottom: 16px; }

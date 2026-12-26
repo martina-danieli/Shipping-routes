@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ship search</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M8 1l5 14-5-3-5 3z' fill='%23a01c5c'/></svg>">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="search.css">
+</head>
+<body>
+<header>
+  <div class="views languages" role="group" aria-label="Language" data-t-label="language">
+    <button type="button" data-lang="en" lang="en" aria-pressed="true">English</button>
+    <button type="button" data-lang="it" lang="it" aria-pressed="false">Italiano</button>
+  </div>
+  <h1 data-t="title">Ship search</h1>
+  <form id="form" role="search">
+    <label for="q" data-t="ask">Ship name, IMO or MMSI number</label>
+    <div><input type="search" id="q" autocomplete="off" spellcheck="false" maxlength="60" required><button data-t="search">Search</button></div>
+  </form>
+  <p id="message" class="note" role="status"></p>
+</header>
+
+<main>
+  <ul id="results"></ul>
+  <article id="ship" hidden>
+    <h2 id="name" tabindex="-1"></h2>
+    <p id="status"></p>
+    <dl id="facts"></dl>
+    <section class="chart" aria-label="Map" data-t-label="map">
+      <div class="bar">
+        <div class="views" role="group" aria-label="Zoom" data-t-label="zoom">
+          <button type="button" id="out" aria-label="Zoom out" data-t-label="zoomOut">−</button>
+          <button type="button" id="in" aria-label="Zoom in" data-t-label="zoomIn">+</button>
+        </div>
+        <p class="legend"><span data-t="windKnots">Wind, knots (thicker lines are stronger)</span><i id="ramp"></i></p>
+      </div>
+      <div id="map"><canvas id="base"></canvas><canvas id="wind"></canvas><canvas id="top" role="img" aria-label="Map of the ship" data-t-label="shipMap"></canvas></div>
+      <div class="time">
+        <input type="range" id="hours" min="0" max="120" step="1" value="0" aria-label="Hours from now" data-t-label="hoursFromNow">
+        <output id="when" for="hours"></output>
+      </div>
+      <p id="readout"></p>
+    </section>
+    <section>
+      <h2 data-t="weather">Weather at this position</h2>
+      <p class="note" data-t="weatherNote">For the last reported position. It does not follow the ship as it moves.</p>
+      <div class="scroll"><table>
+        <thead><tr><th data-t="when">When</th><th data-t="wind">Wind</th><th class="num" data-t="gusts">Gusts</th><th class="num" data-t="waves">Waves</th></tr></thead>
+        <tbody id="days"></tbody>
+      </table></div>
+    </section>
+  </article>
+</main>
+
+<footer>
+  <p data-t="private">For your own use only: VesselAPI does not allow this data to be shown to others without its written consent.</p>
+  <p><span data-t="asIs">Ship data is provided as is, without warranty. Do not rely on it for navigation or safety.</span> <a href="https://vesselapi.com/terms-and-conditions" data-t="terms">VesselAPI terms</a></p>
+  <p><span data-t="weatherBy">Weather by</span> <a href="https://open-meteo.com/">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). <span data-t="coastlines">Coastlines from</span> <a href="https://www.naturalearthdata.com/">Natural Earth</a>.</p>
+</footer>
+<script type="module" src="search.js"></script>
+</body>
+</html>

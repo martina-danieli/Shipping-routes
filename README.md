@@ -29,9 +29,24 @@ Times are in UTC, speed is in knots, and west and south are negative. The script
 
 Change `vessel`, `departure`, `fix`, `declared` and `route` in the same file. `route` is a list of `[latitude, longitude]` points; give a point a `port` name to get an arrival time there, and `delayHours` for a stop such as a canal transit. Then run the tests, which check that the route does not cross land.
 
+## Search any ship (private)
+
+`search/` is a separate page that looks up any ship by name, IMO or MMSI number and shows its last position, what the crew declares and the wind around it. It uses [VesselAPI](https://vesselapi.com/), whose terms do not allow showing its data to anyone else without written consent, so it runs only on your own computer and the public page does not link to it.
+
+```sh
+npm run search   # http://localhost:8010, needs Node 20 or later
+```
+
+The first time, it asks for your VesselAPI key and saves it in `vesselapi-key.txt`, which git ignores. Never commit that file.
+
+- The free plan has 150 calls a month. A search is one call and a position is another. Searches are remembered for 24 hours and positions for 15 minutes, until you stop the program. Nothing about ships is saved on disk.
+- VesselAPI receives ships near the coast best and has no satellite data, so ships in mid-ocean can be missing. It looks back 80 hours at most.
+- Do not commit ship data or screenshots of it: this repository is public.
+- `search/land.json` is made by `scripts/build-land.mjs` with the `world` option.
+
 ## Languages
 
-The page is in English and Italian, with a switch at the top. It starts in the browser's language, or English if that is neither, and remembers the choice on that device. All the text is in `lib/i18n.js`; to add a language, copy a block there, translate it, and add a button with its code in `index.html`.
+The page is in English and Italian, with a switch at the top. It starts in the browser's language, or English if that is neither, and remembers the choice on that device. All the text is in `lib/i18n.js` (`search/strings.js` for the ship search); to add a language, copy a block there, translate it, and add a button with its code in `index.html`.
 
 ## Run it
 

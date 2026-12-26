@@ -4,6 +4,7 @@
     "type": "module",
     "scripts": {
         "start": "python3 -m http.server 8000",
+        "search": "node search/server.mjs",
         "test": "node --test"
     }
 }

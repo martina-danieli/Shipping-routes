@@ -1,7 +1,9 @@
 // Rebuilds data/land.json from Natural Earth's ne_50m_land.geojson (public domain).
 // Usage: node scripts/build-land.mjs path/to/ne_50m_land.geojson
+// Add "world" at the end to rebuild search/land.json, which covers the whole world, instead.
 import { readFileSync, writeFileSync } from 'node:fs';
-const [W, S, E, N] = [-25, 2, 75, 64];
+const world = process.argv[3] === 'world';
+const [W, S, E, N] = world ? [-180, -90, 180, 90] : [-25, 2, 75, 64];
 const src = JSON.parse(readFileSync(process.argv[2]));
 // Sutherland–Hodgman clip against one edge of the box.
 const clip = (ring, inside, cut) =>
@@ -25,5 +27,5 @@ for (const { geometry: g } of src.features)
       .filter((r) => r.length > 2);
     if (rings.length) out.push(rings);
   }
-writeFileSync(new URL('../data/land.json', import.meta.url), JSON.stringify(out));
+writeFileSync(new URL(world ? '../search/land.json' : '../data/land.json', import.meta.url), JSON.stringify(out));
 console.log(`${out.length} polygons`);
