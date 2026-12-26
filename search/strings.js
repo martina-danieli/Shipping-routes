@@ -4,7 +4,7 @@ export const STRINGS = {
   en: {
     page: {
       title: 'Ship search', language: 'Language', ask: 'Ship name, IMO or MMSI number', search: 'Search', map: 'Map', zoom: 'Zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out',
-      windKnots: 'Wind, knots (thicker lines are stronger)', shipMap: 'Map of the ship', hoursFromNow: 'Hours from now',
+      windKnots: 'Wind, knots', shipMap: 'Map of the ship', hoursFromNow: 'Hours from now',
       weather: 'Weather at this position', weatherNote: 'For the last reported position. It does not follow the ship as it moves.',
       when: 'When', wind: 'Wind', gusts: 'Gusts', waves: 'Waves',
       private: 'For your own use only: VesselAPI does not allow this data to be shown to others without its written consent.',
@@ -35,7 +35,7 @@ export const STRINGS = {
   it: {
     page: {
       title: 'Cerca una nave', language: 'Lingua', ask: 'Nome della nave, numero IMO o MMSI', search: 'Cerca', map: 'Mappa', zoom: 'Zoom', zoomIn: 'Ingrandisci', zoomOut: 'Rimpicciolisci',
-      windKnots: 'Vento, nodi (le linee più spesse sono più forti)', shipMap: 'Mappa della nave', hoursFromNow: 'Ore da adesso',
+      windKnots: 'Vento, nodi', shipMap: 'Mappa della nave', hoursFromNow: 'Ore da adesso',
       weather: 'Meteo in questa posizione', weatherNote: 'Per l’ultima posizione rilevata. Non segue la nave mentre si sposta.',
       when: 'Quando', wind: 'Vento', gusts: 'Raffiche', waves: 'Onde',
       private: 'Solo per uso personale: VesselAPI non permette di mostrare questi dati ad altri senza il suo consenso scritto.',

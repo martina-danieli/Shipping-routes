@@ -1,6 +1,5 @@
 import { LANGUAGES, pickLanguage } from '../lib/i18n.js';
 import { compass } from '../lib/route.js';
-import { streamlines } from '../lib/streamlines.js';
 import { loadSea, windAt } from '../lib/weather.js';
 import { STRINGS } from './strings.js';
 
@@ -137,7 +136,9 @@ async function loadDays() {
 
 /* ---------- map ---------- */
 const layers = ['base', 'wind', 'top'].map((id) => $(id).getContext('2d'));
-const [base, lines, top] = layers;
+const [base, streaks, top] = layers;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let streakColour = css('--streak');
 const mercator = (la) => Math.log(Math.tan(Math.PI / 4 + (la * RAD) / 2)) / RAD;
 const unmercator = (y) => (2 * Math.atan(Math.exp(y * RAD)) - Math.PI / 2) / RAD;
 let land = [];
@@ -173,7 +174,7 @@ function shade(knots) {
 function drawWind() {
   const { w, h, from } = proj;
   base.clearRect(0, 0, w, h);
-  lines.clearRect(0, 0, w, h);
+  streaks.clearRect(0, 0, w, h);
   if (!wind) return;
   const n = 6;
   const [cols, rows] = [Math.ceil(w / n), Math.ceil(h / n)];
@@ -188,30 +189,54 @@ function drawWind() {
   base.globalAlpha = +css('--shade');
   base.drawImage(small, 0, 0, cols * n, rows * n);
   base.globalAlpha = 1;
+  if (calm.matches) drawArrows();
+}
 
-  lines.strokeStyle = lines.fillStyle = `rgba(${css('--streak')}, .72)`;
-  lines.lineCap = 'round';
-  const thickness = (knots) => 0.4 + knots / 14;
-  const flow = (x, y) => { const uv = wind(...from(x, y)); return uv && [...uv, Math.hypot(...uv)]; };
-  for (const line of streamlines(flow, w, h)) {
-    for (let i = 0; i < line.length - 1; i += 4) {
-      lines.lineWidth = thickness(line[i][2]);
-      lines.beginPath();
-      line.slice(i, i + 5).forEach(([x, y], j) => lines[j ? 'lineTo' : 'moveTo'](x, y));
-      lines.stroke();
+function drawArrows() {
+  streaks.strokeStyle = `rgba(${css('--streak')}, .75)`;
+  streaks.lineWidth = 1.3;
+  for (let y = 20; y < proj.h; y += 38)
+    for (let x = 20; x < proj.w; x += 38) {
+      const uv = wind(...proj.from(x, y));
+      if (!uv) continue;
+      const s = Math.hypot(...uv) || 1;
+      const [dx, dy] = [(uv[0] / s) * Math.min(14, 4 + s / 3), (-uv[1] / s) * Math.min(14, 4 + s / 3)];
+      streaks.beginPath();
+      streaks.moveTo(x - dx, y - dy);
+      streaks.lineTo(x + dx, y + dy);
+      streaks.lineTo(x + dx * 0.4 - dy * 0.35, y + dy * 0.4 + dx * 0.35);
+      streaks.moveTo(x + dx, y + dy);
+      streaks.lineTo(x + dx * 0.4 + dy * 0.35, y + dy * 0.4 - dx * 0.35);
+      streaks.stroke();
     }
-    for (let i = Math.min(20, line.length >> 1); i < line.length - 1; i += 45) {
-      const [[x, y, knots], [nx, ny]] = [line[i], line[i + 1]];
-      const size = 3.5 + thickness(knots) * 1.5;
-      lines.save();
-      lines.translate(x, y);
-      lines.rotate(Math.atan2(ny - y, nx - x));
-      lines.beginPath();
-      lines.moveTo(size, 0); lines.lineTo(-size * 0.7, size * 0.7); lines.lineTo(-size * 0.7, -size * 0.7);
-      lines.fill();
-      lines.restore();
-    }
+}
+
+let particles = [];
+const spawn = () => ({ x: Math.random() * proj.w, y: Math.random() * proj.h, age: Math.random() * 90 });
+function seed() {
+  particles = Array.from({ length: Math.round((proj.w * proj.h) / 420) }, spawn);
+}
+function flow() {
+  streaks.globalCompositeOperation = 'destination-in';
+  streaks.fillStyle = 'rgba(0,0,0,.94)';
+  streaks.fillRect(0, 0, proj.w, proj.h);
+  streaks.globalCompositeOperation = 'source-over';
+  streaks.strokeStyle = `rgba(${streakColour}, .6)`;
+  streaks.lineWidth = 1.1;
+  streaks.beginPath();
+  for (const p of particles) {
+    const uv = p.age++ < 90 && wind(...proj.from(p.x, p.y));
+    if (!uv) { Object.assign(p, spawn(), { age: 0 }); continue; }
+    const [x, y] = [p.x + uv[0] * 0.07, p.y - uv[1] * 0.07];
+    streaks.moveTo(p.x, p.y);
+    streaks.lineTo(x, y);
+    [p.x, p.y] = [x, y];
   }
+  streaks.stroke();
+}
+function frame() {
+  if (found && wind && !calm.matches) flow();
+  requestAnimationFrame(frame);
 }
 
 function drawTop() {
@@ -290,8 +315,8 @@ function show() {
   $('in').disabled = zoom === 0;
   $('out').disabled = zoom === SPANS.length - 1;
   project();
+  seed();
   showTime();
-  showDays();
 }
 
 function showTime() {
@@ -334,7 +359,7 @@ new ResizeObserver(() => {
   clearTimeout(resizing);
   resizing = setTimeout(() => { if (found) { show(); loadWind(); } }, 300);
 }).observe($('map'));
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (found) showTime(); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { streakColour = css('--streak'); if (found) showTime(); });
 
 $('ramp').replaceChildren(...RAMP.map(([v, c]) => Object.assign(document.createElement('b'), { textContent: v, style: `background:${c}` })));
 for (const b of document.querySelectorAll('[data-lang]'))
@@ -345,3 +370,4 @@ for (const b of document.querySelectorAll('[data-lang]'))
 let saved = null;
 try { saved = localStorage.getItem('language'); } catch { /* storage can be blocked */ }
 setLanguage(pickLanguage(saved, navigator.languages));
+requestAnimationFrame(frame);

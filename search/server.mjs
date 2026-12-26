@@ -12,7 +12,7 @@ const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json:
 // Only these files are served, so the key can never be.
 const FILES = new Set([
   'search/index.html', 'search/search.js', 'search/strings.js', 'search/search.css', 'search/land.json',
-  'style.css', 'lib/i18n.js', 'lib/route.js', 'lib/streamlines.js', 'lib/weather.js',
+  'style.css', 'lib/i18n.js', 'lib/route.js', 'lib/weather.js',
 ]);
 
 export function createApp(client) {

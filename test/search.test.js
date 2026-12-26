@@ -64,7 +64,7 @@ test('the server answers only this computer and never serves the key', async () 
     assert.equal((await get('/api/search?q=test', { 'sec-fetch-site': 'cross-site' })).status, 403);
     for (const path of ['/vesselapi-key.txt', '/search/../vesselapi-key.txt', '/search/%2e%2e/vesselapi-key.txt', '/.git/config', '/search/server.mjs']) assert.equal((await get(path)).status, 404, path);
     // Every file the page loads has to be on the list.
-    for (const path of ['search/index.html', 'search/search.js', 'search/strings.js', 'search/search.css', 'search/land.json', 'style.css', 'lib/i18n.js', 'lib/route.js', 'lib/streamlines.js', 'lib/weather.js']) assert.equal((await get(`/${path}`)).status, 200, path);
+    for (const path of ['search/index.html', 'search/search.js', 'search/strings.js', 'search/search.css', 'search/land.json', 'style.css', 'lib/i18n.js', 'lib/route.js', 'lib/weather.js']) assert.equal((await get(`/${path}`)).status, 200, path);
   } finally { app.close(); }
 });
 
