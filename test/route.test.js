@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { averageSpeed, bearing, currentLeg, distance, plan, windEffect } from '../lib/route.js';
@@ -70,12 +70,14 @@ test('the update script saves good reports and rejects bad ones', () => {
   const dir = mkdtempSync(join(tmpdir(), 'voyage-'));
   const file = join(dir, 'voyage.json');
   const url = (p) => new URL(p, import.meta.url);
-  copyFileSync(url('../data/voyage.json'), file);
-  const next = (h) => new Date(Date.parse(voyage.fix.time) + h * 60e3).toISOString().slice(0, 16) + 'Z';
+  const start = Date.now() - 24 * 3600e3;
+  const old = { ...voyage.fix, time: new Date(start).toISOString() };
+  writeFileSync(file, readFileSync(url('../data/voyage.json'), 'utf8').replace(/^ {2}"fix": .*$/m, `  "fix": ${JSON.stringify(old)},`));
+  const next = (min) => new Date(start + min * 60e3).toISOString().slice(0, 16) + 'Z';
   const run = (o) => {
     const args = Object.entries({ lat: voyage.fix.lat, lon: voyage.fix.lon, speed: 7, course: 200, file, ...o });
     try {
-      execFileSync('node', [url('../scripts/update-voyage.mjs').pathname, ...args.map(([k, v]) => `--${k}=${v}`)], { stdio: 'pipe' });
+      execFileSync('node', [url('../scripts/update-voyage.mjs').pathname, ...args.filter(([, v]) => v !== undefined).map(([k, v]) => (v === true ? `--${k}` : `--${k}=${v}`))], { stdio: 'pipe' });
       return 0;
     } catch (e) { return e.status; }
   };
@@ -88,5 +90,16 @@ test('the update script saves good reports and rejects bad ones', () => {
     const saved = JSON.parse(readFileSync(file));
     assert.equal(saved.fix.speed, 7);
     assert.deepEqual(saved.route, voyage.route);
+
+    // Position only: 0.5 degrees south in 5 hours is 6 knots on course 180.
+    const calc = { speed: undefined, course: undefined, calculated: true, source: 'ShipNext (AIS)', lat: voyage.fix.lat - 0.5 };
+    assert.equal(run({ ...calc, time: next(31) }), 1, 'too close to calculate');
+    assert.equal(run({ ...calc, time: next(301), speed: 7 }), 1, 'both given and calculated');
+    assert.equal(run({ ...calc, time: next(301), source: undefined }), 1, 'calculated without a source');
+    assert.equal(run({ ...calc, time: next(301) }), 0, 'calculated');
+    const { fix } = JSON.parse(readFileSync(file));
+    assert.deepEqual([fix.speed, fix.course, fix.calculated, fix.source], [6, 180, true, 'ShipNext (AIS)']);
+    assert.equal(run({ time: next(302), lat: voyage.fix.lat - 0.5 }), 0, 'reported again');
+    assert.equal(JSON.parse(readFileSync(file)).fix.calculated, undefined);
   } finally { rmSync(dir, { recursive: true }); }
 });

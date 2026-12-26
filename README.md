@@ -16,7 +16,7 @@ It currently follows the heavy load carrier **Topaz Danube** (IMO 9812262) from 
 node scripts/update-voyage.mjs --lat=48.83707 --lon=-6.05075 --speed=7.7 --course=246 --time=2026-12-25T14:04Z --eta=2026-12-31T07:00Z
 ```
 
-Times are in UTC, speed is in knots, and west and south are negative. The script rejects reports that are older than the saved one, in the future, or impossibly far away. Add `--arrived=Gibraltar` when the ship is in port. Then commit and push.
+Times are in UTC, speed is in knots, and west and south are negative. The script rejects reports that are older than the saved one, in the future, or impossibly far away. If the source gives only a position, replace `--speed` and `--course` with `--calculated --source="ShipNext (AIS)"`: the script works out the averages since the saved report, and the page labels them as calculated. Add `--arrived=Gibraltar` when the ship is in port. Then commit and push.
 
 ## Follow another ship
 

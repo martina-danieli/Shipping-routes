@@ -355,13 +355,14 @@ const age = (Date.now() - Date.parse(fix.time)) / HOUR;
 const ago = age < 1 ? 'less than an hour ago' : age < 48 ? `${Math.round(age)} hours ago` : `${Math.round(age / 24)} days ago`;
 document.title = `${vessel.name} | Shipping routes`;
 $('name').textContent = vessel.name;
-$('status').textContent = `Bound for ${declared?.port ?? course.etas[0]?.port} from ${voyage.departure.port}. Last reported ${ago} at ${coord([fix.lat, fix.lon])}, making ${fix.speed} knots.${age > 36 ? ' That report is old, so treat the estimates below with caution.' : ''}`;
+$('status').textContent = `Bound for ${declared?.port ?? course.etas[0]?.port} from ${voyage.departure.port}. Last reported ${ago} at ${coord([fix.lat, fix.lon])}, ${fix.calculated ? `averaging about ${fix.speed} knots since the report before (calculated)` : `making ${fix.speed} knots`}.${age > 36 ? ' That report is old, so treat the estimates below with caution.' : ''}`;
 if (arrived) $('status').textContent = `Arrived in ${arrived.port} from ${voyage.departure.port}. Reported in port on ${stamp(Date.parse(arrived.time))}. Daily updates have ended.`;
 $('source').textContent = fix.source;
 $('speed').value = speed;
 $('speed').parentElement.hidden = Boolean(arrived);
 $('basis').textContent = arrived ? 'This voyage is complete.' : average
   ? `Set to the average since departure, ${average.toFixed(1)} knots. Change it to see how the arrivals move.`
+  : fix.calculated ? 'Set to the speed calculated between the last two reports. Change it to see how the arrivals move.'
   : 'Set to the last reported speed. Change it to see how the arrivals move.';
 $('ramp').replaceChildren(...RAMP.map(([v, c]) => Object.assign(document.createElement('b'), { textContent: v, style: `background:${c}` })));
 showEtas();
