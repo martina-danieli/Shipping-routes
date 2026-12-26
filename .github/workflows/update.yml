@@ -1,11 +1,11 @@
-# Updates the ship's position and the forecast, then republishes the page. No server, key or Claude session needed.
+# Updates the ship's position and the forecast, then republishes the page. No server or Claude session needed.
 name: Update ship and weather
 on:
   schedule:
     - cron: '23 3,9,15,21 * * *' # UTC; the first is 7:23 in Dubai
   workflow_dispatch:
   push: # try it whenever its own code changes
-    paths: ['.github/workflows/update.yml', 'scripts/fetch-*.mjs', 'lib/shipnext.js']
+    paths: ['.github/workflows/update.yml', 'scripts/fetch-*.mjs', 'lib/shipnext.js', 'lib/vesselapi.js']
 permissions:
   contents: write
   pages: write
@@ -20,6 +20,7 @@ jobs:
         with: { node-version: 22 }
       - id: position
         run: node scripts/fetch-position.mjs
+        env: { VESSELAPI_KEY: '${{ secrets.VESSELAPI_KEY }}' } # optional: without it, ShipNext only
         continue-on-error: true
       - id: weather
         run: node scripts/fetch-weather.mjs
