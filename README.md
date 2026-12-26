@@ -9,7 +9,7 @@ It currently follows the heavy load carrier **Topaz Danube** (IMO 9812262) from 
 `.github/workflows/update.yml` runs on GitHub four times a day (03:23, 09:23, 15:23 and 21:23 UTC, sometimes a little later). It needs no server, key or Claude session. It stops collecting only when the ship has stopped at the destination it declares, currently Gibraltar. If the ship declares another destination, the updates continue; for a port that is not in `route`, add it there so that the arrival can be recognised.
 
 - **Position:** `scripts/fetch-position.mjs` reads the ship's public ShipNext page. That page gives no speed or course, so the script works out the averages since the previous report, and the page labels them as calculated.
-- **Wind, temperature and rain:** `scripts/fetch-weather.mjs` downloads MET Norway forecasts at more than a thousand points: every 1° around the next five days of the voyage, and every 2.5° along the whole route. The page draws the streamlines from them.
+- **Wind, temperature and rain:** `scripts/fetch-weather.mjs` downloads MET Norway forecasts at more than a thousand points: every 1° around the next five days of the voyage, and every 2.5° along the whole route. The page draws the moving wind from them.
 - **Gusts and waves:** the page asks [Open-Meteo](https://open-meteo.com/) when it opens, because MET Norway has neither for most of the route.
 - **Route:** only Gibraltar is a destination declared by the ship. The path is simplified, and Port Said and Hormuz are assumed.
 
