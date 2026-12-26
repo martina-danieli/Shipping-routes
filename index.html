@@ -21,7 +21,7 @@
         <button type="button" data-view="near" aria-pressed="true">Next 5 days</button>
         <button type="button" data-view="full" aria-pressed="false">Whole route</button>
       </div>
-      <p id="legend" class="legend"><span>Wind, knots</span><i id="ramp"></i></p>
+      <p id="legend" class="legend"><span>Wind, knots (thicker lines are stronger)</span><i id="ramp"></i></p>
     </div>
     <div id="map"><canvas id="base"></canvas><canvas id="wind"></canvas><canvas id="top" role="img" aria-label="Route map"></canvas></div>
     <div class="time">
@@ -48,7 +48,7 @@
     <h2>Weather along the way</h2>
     <p id="outlook" class="note">Loading the forecast…</p>
     <div class="scroll"><table>
-      <thead><tr><th>When</th><th>Position</th><th>Wind</th><th>Effect</th><th class="num">Gusts</th><th class="num">Waves</th></tr></thead>
+      <thead><tr><th>When</th><th>Position</th><th>Wind</th><th>Effect</th><th class="num">Gusts</th><th class="num">Waves</th><th class="num">Air</th><th class="num">Rain, 6 h</th></tr></thead>
       <tbody id="days"></tbody>
     </table></div>
   </section>
@@ -56,7 +56,7 @@
 
 <footer>
   <p>Positions after the last report are estimates at a steady speed along a simplified route. Not for navigation.</p>
-  <p>Weather by <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Coastlines from <a href="https://www.naturalearthdata.com/">Natural Earth</a>. Ship position from <span id="source"></span>.</p>
+  <p>Wind, temperature and rain based on data from <a href="https://api.met.no/">MET Norway</a><span id="forecast"></span>, interpolated; gusts and waves by <a href="https://open-meteo.com/">Open-Meteo</a> (both <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Coastlines from <a href="https://www.naturalearthdata.com/">Natural Earth</a>. Ship position from <span id="source"></span>.</p>
 </footer>
 <script type="module" src="app.js"></script>
 </body>

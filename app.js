@@ -1,10 +1,10 @@
 import { averageSpeed, compass, plan, windEffect } from './lib/route.js';
-import { loadAlong, loadWind } from './lib/weather.js';
+import { streamlines } from './lib/streamlines.js';
+import { loadSea, weatherAt, windAt } from './lib/weather.js';
 
 const $ = (id) => document.getElementById(id);
 const HOUR = 3600e3;
 const RAD = Math.PI / 180;
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const RAMP = [[0, '#f3f3d2'], [8, '#c4e3c9'], [16, '#83cad0'], [24, '#549fcb'], [32, '#6f73bd'], [40, '#9a4f9b']];
 
 const read = async (file) => {
@@ -17,6 +17,7 @@ const [voyage, land] = await Promise.all([read('data/voyage.json'), read('data/l
   throw err;
 });
 
+const weather = await read('data/weather.json').catch(() => null);
 const { vessel, fix, declared, arrived } = voyage;
 // Once the ship is in port the voyage ends there.
 if (arrived)
@@ -27,8 +28,7 @@ let speed = +(average ?? fix.speed).toFixed(1);
 let course = plan(voyage, speed);
 let hours = 0;
 let view = 'near';
-let field = null; // wind loader for the current view
-let frozen = null; // that field at the selected time
+let frozen = null; // wind at the selected time
 let proj = null;
 let request = 0;
 
@@ -41,7 +41,7 @@ const css = (name) => getComputedStyle(document.documentElement).getPropertyValu
 
 /* ---------- map ---------- */
 const layers = ['base', 'wind', 'top'].map((id) => $(id).getContext('2d'));
-const [base, streaks, top] = layers;
+const [base, lines, top] = layers;
 const mercator = (la) => Math.log(Math.tan(Math.PI / 4 + (la * RAD) / 2)) / RAD;
 const unmercator = (y) => (2 * Math.atan(Math.exp(y * RAD)) - Math.PI / 2) / RAD;
 
@@ -79,7 +79,7 @@ function shade(knots) {
 
 function drawWind() {
   base.clearRect(0, 0, proj.w, proj.h);
-  streaks.clearRect(0, 0, proj.w, proj.h);
+  lines.clearRect(0, 0, proj.w, proj.h);
   if (!frozen) return;
   const n = 6;
   const [cols, rows] = [Math.ceil(proj.w / n), Math.ceil(proj.h / n)];
@@ -94,52 +94,39 @@ function drawWind() {
   base.globalAlpha = +css('--shade');
   base.drawImage(small, 0, 0, cols * n, rows * n);
   base.globalAlpha = 1;
-  if (calm.matches) drawArrows();
+  drawStreamlines();
 }
 
-function drawArrows() {
-  streaks.strokeStyle = `rgba(${css('--streak')}, .75)`;
-  streaks.lineWidth = 1.3;
-  for (let y = 20; y < proj.h; y += 38)
-    for (let x = 20; x < proj.w; x += 38) {
-      const uv = frozen(...proj.from(x, y));
-      if (!uv) continue;
-      const s = Math.hypot(...uv) || 1;
-      const [dx, dy] = [(uv[0] / s) * Math.min(14, 4 + s / 3), (-uv[1] / s) * Math.min(14, 4 + s / 3)];
-      streaks.beginPath();
-      streaks.moveTo(x - dx, y - dy);
-      streaks.lineTo(x + dx, y + dy);
-      streaks.lineTo(x + dx * 0.4 - dy * 0.35, y + dy * 0.4 + dx * 0.35);
-      streaks.moveTo(x + dx, y + dy);
-      streaks.lineTo(x + dx * 0.4 + dy * 0.35, y + dy * 0.4 - dx * 0.35);
-      streaks.stroke();
+/** Streamlines show the wind's direction; the thicker the line, the stronger the wind. */
+function drawStreamlines() {
+  const wind = (x, y) => {
+    const uv = frozen(...proj.from(x, y));
+    return uv && [...uv, Math.hypot(...uv)];
+  };
+  lines.strokeStyle = lines.fillStyle = `rgba(${css('--streak')}, .72)`;
+  lines.lineCap = 'round';
+  const thickness = (knots) => 0.4 + knots / 14;
+  for (const line of streamlines(wind, proj.w, proj.h)) {
+    for (let i = 0; i < line.length - 1; i += 4) {
+      const part = line.slice(i, i + 5);
+      lines.lineWidth = thickness(part[0][2]);
+      lines.beginPath();
+      part.forEach(([x, y], j) => lines[j ? 'lineTo' : 'moveTo'](x, y));
+      lines.stroke();
     }
-}
-
-let particles = [];
-const spawn = () => ({ x: Math.random() * proj.w, y: Math.random() * proj.h, age: Math.random() * 90 });
-function seed() {
-  particles = Array.from({ length: Math.round((proj.w * proj.h) / 420) }, spawn);
-}
-function flow() {
-  streaks.globalCompositeOperation = 'destination-in';
-  streaks.fillStyle = 'rgba(0,0,0,.94)';
-  streaks.fillRect(0, 0, proj.w, proj.h);
-  streaks.globalCompositeOperation = 'source-over';
-  streaks.strokeStyle = `rgba(${streakColour}, .6)`;
-  streaks.lineWidth = 1.1;
-  streaks.beginPath();
-  for (const p of particles) {
-    const uv = p.age++ < 90 && frozen(...proj.from(p.x, p.y));
-    if (!uv) { Object.assign(p, spawn(), { age: 0 }); continue; }
-    const [x, y] = [p.x + uv[0] * 0.07, p.y - uv[1] * 0.07];
-    streaks.moveTo(p.x, p.y);
-    streaks.lineTo(x, y);
-    [p.x, p.y] = [x, y];
+    for (let i = Math.min(20, line.length >> 1); i < line.length - 1; i += 45) {
+      const [[x, y, knots], [nx, ny]] = [line[i], line[i + 1]];
+      const size = 3.5 + thickness(knots) * 1.5;
+      lines.save();
+      lines.translate(x, y);
+      lines.rotate(Math.atan2(ny - y, nx - x));
+      lines.beginPath();
+      lines.moveTo(size, 0); lines.lineTo(-size * 0.7, size * 0.7); lines.lineTo(-size * 0.7, -size * 0.7);
+      lines.fill();
+      lines.restore();
+    }
   }
-  streaks.stroke();
 }
-let streakColour = css('--streak');
 
 function drawTop() {
   const { w, h, to } = proj;
@@ -228,7 +215,7 @@ function setTime(h) {
   $('hours').value = h;
   $('when').textContent = h < 1 ? 'Now' : stamp(time());
   $('hours').setAttribute('aria-valuetext', stamp(time()));
-  frozen = field?.(time()) ?? null;
+  frozen = weather && windAt(weather, time());
   const ship = course.at(time());
   let text = `Estimated position ${coord(ship.position)}.`;
   const uv = frozen?.(...ship.position);
@@ -261,46 +248,30 @@ function showEtas() {
 }
 
 async function showWeather() {
-  const id = request;
+  const id = ++request;
   const stops = [1, 2, 3, 4, 5].map((d) => ({ time: now + d * 24 * HOUR, ...course.at(now + d * 24 * HOUR) }));
-  try {
-    const data = await loadAlong(stops);
-    if (id !== request) return;
-    const effects = data.map((w, i) => (w.wind == null ? null : windEffect(w.wind, w.from, stops[i].heading)));
-    const list = (v, unit, n = 0) => (v == null ? '–' : `${v.toFixed(n)} ${unit}`);
-    $('days').replaceChildren(...stops.map((s, i) => row([
-      [stamp(s.time)], [coord(s.position)],
-      [data[i].wind == null ? '–' : `${list(data[i].wind, 'kn')} from ${compass(data[i].from)}`],
-      [arrived ? '–' : effects[i] ?? '–'], [list(data[i].gust, 'kn'), true], [list(data[i].wave, 'm', 1), true],
-    ])));
-    const against = stops.filter((_, i) => effects[i] === 'headwind' && data[i].wind >= 15).map((s) => day(s.time));
-    $('outlook').textContent = arrived ? `Forecast for ${arrived.port}.` : against.length
+  const met = stops.map((s) => weather && weatherAt(weather, s.position, s.time));
+  const effects = met.map((w, i) => w && windEffect(w.wind, w.from, stops[i].heading));
+  const list = (v, unit, n = 0) => (v == null ? '–' : `${v.toFixed(n)} ${unit}`);
+  const show = (sea) => $('days').replaceChildren(...stops.map((s, i) => row([
+    [stamp(s.time)], [coord(s.position)],
+    [met[i] ? `${list(met[i].wind, 'kn')} from ${compass(met[i].from)}` : '–'],
+    [arrived ? '–' : effects[i] ?? '–'], [list(sea?.[i].gust, 'kn'), true], [list(sea?.[i].wave, 'm', 1), true],
+    [list(met[i]?.temp, '°C'), true], [list(met[i]?.rain, 'mm', 1), true],
+  ])));
+  show(null);
+  const against = stops.filter((_, i) => effects[i] === 'headwind' && met[i].wind >= 15).map((s) => day(s.time));
+  $('outlook').textContent = !weather || met.every((w) => !w) ? 'There is no current MET Norway forecast. It is updated four times a day.'
+    : arrived ? `Forecast for ${arrived.port}.` : against.length
       ? `Headwinds of 15 knots or more on ${against.join(', ')}. The ship may slow down, so arrivals could slip.`
       : 'No strong headwinds at the daily positions, so weather is unlikely to delay the ship much.';
-  } catch {
-    if (id === request) $('outlook').textContent = 'The forecast could not be loaded. Reload the page to try again.';
-  }
-}
-
-async function refreshField() {
-  const id = request;
-  const [n, w] = proj.from(0, 0);
-  const [s, e] = proj.from(proj.w, proj.h);
-  try {
-    const next = await loadWind({ west: w, east: e, south: s, north: n });
-    if (id !== request) return;
-    field = next;
-    setTime(hours);
-  } catch { /* the weather section reports the failure; the route still shows */ }
+  const sea = await loadSea(stops);
+  if (id === request) show(sea);
 }
 
 function rebuild() {
-  request++;
-  field = null;
   project();
-  seed();
   setTime(hours);
-  refreshField();
 }
 
 /* ---------- controls ---------- */
@@ -314,7 +285,6 @@ for (const b of document.querySelectorAll('[data-view]'))
     view = b.dataset.view;
     document.querySelectorAll('[data-view]').forEach((x) => x.setAttribute('aria-pressed', x === b));
     rebuild();
-    showWeather();
   };
 $('speed').onchange = (e) => {
   const v = Math.min(25, Math.max(1, +e.target.value || speed));
@@ -328,10 +298,10 @@ let resizing;
 let size = '';
 new ResizeObserver(() => {
   const next = `${$('map').clientWidth}x${$('map').clientHeight}`;
-  if (size && size !== next) { clearTimeout(resizing); resizing = setTimeout(() => { rebuild(); showWeather(); }, 300); }
+  if (size && size !== next) { clearTimeout(resizing); resizing = setTimeout(rebuild, 300); }
   size = next;
 }).observe($('map'));
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { streakColour = css('--streak'); setTime(hours); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => setTime(hours));
 
 let last = 0;
 let carry = 0;
@@ -346,7 +316,6 @@ function frame(t) {
       if (hours >= 120) play(false);
     }
   }
-  if (frozen && !calm.matches) flow();
   requestAnimationFrame(frame);
 }
 
@@ -358,6 +327,7 @@ $('name').textContent = vessel.name;
 $('status').textContent = `Bound for ${declared?.port ?? course.etas[0]?.port} from ${voyage.departure.port}. Last reported ${ago} at ${coord([fix.lat, fix.lon])}, ${fix.calculated ? `averaging about ${fix.speed} knots since the report before (calculated)` : `making ${fix.speed} knots`}.${age > 36 ? ' That report is old, so treat the estimates below with caution.' : ''}`;
 if (arrived) $('status').textContent = `Arrived in ${arrived.port} from ${voyage.departure.port}. Reported in port on ${stamp(Date.parse(arrived.time))}. Daily updates have ended.`;
 $('source').textContent = fix.source;
+if (weather) $('forecast').textContent = `, forecast of ${stamp(Date.parse(weather.updated))}`;
 $('speed').value = speed;
 $('speed').parentElement.hidden = Boolean(arrived);
 $('basis').textContent = arrived ? 'This voyage is complete.' : average

@@ -1,0 +1,43 @@
+# Updates the ship's position and the forecast, then republishes the page. No server, key or Claude session needed.
+name: Update ship and weather
+on:
+  schedule:
+    - cron: '23 3,9,15,21 * * *' # UTC; the first is 7:23 in Dubai
+  workflow_dispatch:
+  push: # try it whenever its own code changes
+    paths: ['.github/workflows/update.yml', 'scripts/fetch-*.mjs', 'lib/shipnext.js']
+permissions:
+  contents: write
+  pages: write
+concurrency: update
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - id: position
+        run: node scripts/fetch-position.mjs
+        continue-on-error: true
+      - id: weather
+        run: node scripts/fetch-weather.mjs
+        env: { CONTACT: '${{ vars.CONTACT }}' }
+        continue-on-error: true
+      - run: npm test
+      - name: Save and publish
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          git add data/voyage.json data/weather.json
+          if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update ship and weather $(date -u +'%Y-%m-%d %H:%M') UTC"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+          # Commits made by a workflow do not republish the page by themselves.
+          if [ "$GITHUB_REF_NAME" = main ]; then gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"; fi
+      - name: Report a source that failed
+        if: steps.position.outcome == 'failure' || steps.weather.outcome == 'failure'
+        run: echo "::error::Position ${{ steps.position.outcome }}, weather ${{ steps.weather.outcome }}. See the steps above."; exit 1

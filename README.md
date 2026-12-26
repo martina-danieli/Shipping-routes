@@ -4,13 +4,20 @@ A web page that shows where a ship is likely to be over the next five days, when
 
 It currently follows the heavy load carrier **Topaz Danube** (IMO 9812262) from London Gateway to Gibraltar, Port Said and the Strait of Hormuz.
 
-## What is live and what is not
+## Where the data comes from
 
-- **Weather is live.** The page asks [Open-Meteo](https://open-meteo.com/) for a new forecast every time it opens. No account or key is needed for non-commercial use.
-- **The ship's position is updated once a day.** A scheduled Claude task runs every morning before 8:00 Dubai time, follows `ISTRUZIONI.md`, saves the latest report in `data/voyage.json` and pushes it, until the ship arrives in Gibraltar. In open sea there may be no new report; the page then estimates where the ship should be and says how old the last one is.
-- **Only Gibraltar is a destination declared by the ship.** Port Said and Hormuz are assumed.
+`.github/workflows/update.yml` runs on GitHub four times a day (03:23, 09:23, 15:23 and 21:23 UTC, sometimes a little later). It needs no server, key or Claude session. It stops collecting when the ship arrives in Gibraltar.
 
-## Update the position
+- **Position:** `scripts/fetch-position.mjs` reads the ship's public ShipNext page. That page gives no speed or course, so the script works out the averages since the previous report, and the page labels them as calculated.
+- **Wind, temperature and rain:** `scripts/fetch-weather.mjs` downloads MET Norway forecasts at more than a thousand points: every 1° around the next five days of the voyage, and every 2.5° along the whole route. The page draws the streamlines from them.
+- **Gusts and waves:** the page asks [Open-Meteo](https://open-meteo.com/) when it opens, because MET Norway has neither for most of the route.
+- **Route:** only Gibraltar is a destination declared by the ship. The path is simplified, and Port Said and Hormuz are assumed.
+
+In open sea there may be no new report; the page then estimates where the ship should be and says how old the last one is. If a source fails, the workflow run is marked as failed and the page keeps the last data. To update at any time, open **Actions > Update ship and weather > Run workflow**.
+
+MET Norway asks users of its service to say how they can be reached. To do so, add a repository variable called `CONTACT` with a web page or address.
+
+## Update the position by hand
 
 ```sh
 node scripts/update-voyage.mjs --lat=48.83707 --lon=-6.05075 --speed=7.7 --course=246 --time=2026-12-25T14:04Z --eta=2026-12-31T07:00Z
@@ -40,4 +47,4 @@ There is nothing to install or build.
 
 ## Credits
 
-Weather data by [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). Coastlines from [Natural Earth](https://www.naturalearthdata.com/) (public domain), prepared by `scripts/build-land.mjs`.
+Wind, temperature and rain based on data from [MET Norway](https://api.met.no/), interpolated; gusts and waves by [Open-Meteo](https://open-meteo.com/) (both CC BY 4.0). Coastlines from [Natural Earth](https://www.naturalearthdata.com/) (public domain), prepared by `scripts/build-land.mjs`.
