@@ -33,7 +33,7 @@ Change `vessel`, `departure`, `fix`, `declared` and `route` in the same file. `r
 
 ## Search any ship (private)
 
-`search/` is a separate page that looks up any ship by name, IMO or MMSI number and shows its last position, what the crew declares and the wind around it. It uses [VesselAPI](https://vesselapi.com/), whose terms do not allow showing its data to anyone else without written consent, so it runs only on your own computer and the public page does not link to it.
+`search/` is a separate page that looks up any ship by name, IMO or MMSI number and shows its last position, what the crew declares and the wind around it. It uses [VesselAPI](https://vesselapi.com/), whose terms do not allow showing its data to anyone else without written consent, so searches run only on your own computer. On the public site, `/search/` opens but says that searching is not available there; its Topaz Danube button works in both places.
 
 ```sh
 npm run search   # http://localhost:8010, needs Node 20 or later

@@ -370,4 +370,6 @@ for (const b of document.querySelectorAll('[data-lang]'))
 let saved = null;
 try { saved = localStorage.getItem('language'); } catch { /* storage can be blocked */ }
 setLanguage(pickLanguage(saved, navigator.languages));
+// Without the local server, as on the public site, say so before anyone types. This uses no calls.
+ask('/api/status').then(showMessage, (err) => { if (!request) say(problem(err)); });
 requestAnimationFrame(frame);

@@ -2,6 +2,7 @@
 #form div { display: flex; gap: 8px; max-width: 34rem; }
 #q { flex: 1; min-width: 0; font: inherit; color: inherit; background: transparent; border: 1px solid var(--soft); border-radius: 4px; padding: 8px 10px; }
 #form button { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.quick { margin: 0 0 28px; } .button { display: inline-block; margin-left: 6px; padding: 7px 14px; border: 1px solid var(--soft); border-radius: 4px; text-decoration: none; } .button:hover { text-decoration: underline; }
 #results { list-style: none; margin: 0 0 32px; padding: 0; } #results:empty { display: none; }
 #results li { border-bottom: 1px solid var(--rule); }
 #results button { display: block; width: 100%; padding: 10px 4px; border: 0; text-align: left; }

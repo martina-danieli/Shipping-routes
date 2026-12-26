@@ -3,7 +3,7 @@ const hours = (h) => Math.round(h);
 export const STRINGS = {
   en: {
     page: {
-      title: 'Ship search', language: 'Language', ask: 'Ship name, IMO or MMSI number', search: 'Search', map: 'Map', zoom: 'Zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out',
+      title: 'Ship search', language: 'Language', ask: 'Ship name, IMO or MMSI number', search: 'Search', quick: 'Followed ship:', map: 'Map', zoom: 'Zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out',
       windKnots: 'Wind, knots', shipMap: 'Map of the ship', hoursFromNow: 'Hours from now',
       weather: 'Weather at this position', weatherNote: 'For the last reported position. It does not follow the ship as it moves.',
       when: 'When', wind: 'Wind', gusts: 'Gusts', waves: 'Waves',
@@ -19,7 +19,7 @@ export const STRINGS = {
       quota: 'This month’s VesselAPI calls are used up.',
       busy: 'Too many requests, or this month’s calls are used up. Wait a few minutes and try again.',
       unreachable: 'VesselAPI could not be reached. Try again in a moment.',
-      noServer: 'The search only works on the computer where it was started with “npm run search”.',
+      noServer: 'Ship search is not available on this website yet. It works only on a computer where it was started with “npm run search”.',
     },
     searching: 'Searching…', loading: 'Loading the position…',
     found: (n) => (n === 0 ? 'No ship found. Check the spelling, or try the IMO number.' : n === 1 ? '1 ship found.' : n < 20 ? `${n} ships found. Pick one.` : 'Showing the first 20 ships. Type more of the name to narrow it down.'),
@@ -34,7 +34,7 @@ export const STRINGS = {
   },
   it: {
     page: {
-      title: 'Cerca una nave', language: 'Lingua', ask: 'Nome della nave, numero IMO o MMSI', search: 'Cerca', map: 'Mappa', zoom: 'Zoom', zoomIn: 'Ingrandisci', zoomOut: 'Rimpicciolisci',
+      title: 'Cerca una nave', language: 'Lingua', ask: 'Nome della nave, numero IMO o MMSI', search: 'Cerca', quick: 'Nave seguita:', map: 'Mappa', zoom: 'Zoom', zoomIn: 'Ingrandisci', zoomOut: 'Rimpicciolisci',
       windKnots: 'Vento, nodi', shipMap: 'Mappa della nave', hoursFromNow: 'Ore da adesso',
       weather: 'Meteo in questa posizione', weatherNote: 'Per l’ultima posizione rilevata. Non segue la nave mentre si sposta.',
       when: 'Quando', wind: 'Vento', gusts: 'Raffiche', waves: 'Onde',
@@ -50,7 +50,7 @@ export const STRINGS = {
       quota: 'Le chiamate a VesselAPI di questo mese sono finite.',
       busy: 'Troppe richieste, oppure le chiamate di questo mese sono finite. Aspetta qualche minuto e riprova.',
       unreachable: 'VesselAPI non risponde. Riprova tra poco.',
-      noServer: 'La ricerca funziona solo sul computer dove è stata avviata con “npm run search”.',
+      noServer: 'La ricerca delle navi non è ancora disponibile su questo sito. Funziona solo su un computer dove è stata avviata con “npm run search”.',
     },
     searching: 'Ricerca in corso…', loading: 'Caricamento della posizione…',
     found: (n) => (n === 0 ? 'Nessuna nave trovata. Controlla il nome o prova con il numero IMO.' : n === 1 ? '1 nave trovata.' : n < 20 ? `${n} navi trovate. Scegline una.` : 'Ecco le prime 20 navi. Scrivi il nome più completo per restringere la ricerca.'),

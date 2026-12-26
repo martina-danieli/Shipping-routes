@@ -12,6 +12,7 @@ const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json:
 // Only these files are served, so the key can never be.
 const FILES = new Set([
   'search/index.html', 'search/search.js', 'search/strings.js', 'search/search.css', 'search/land.json',
+  'index.html', 'app.js', 'data/voyage.json', 'data/weather.json', 'data/land.json', // the page of the followed ship
   'style.css', 'lib/i18n.js', 'lib/route.js', 'lib/weather.js',
 ]);
 
@@ -29,6 +30,7 @@ export function createApp(client) {
     try {
       const url = new URL(req.url, 'http://localhost');
       if (url.pathname === '/') return send(302, 'text/plain', '', { location: '/search/' });
+      if (url.pathname === '/api/status') return json(200, {});
       if (url.pathname === '/api/search') return json(200, { ships: await client.search(url.searchParams.get('q') ?? '') });
       if (url.pathname === '/api/position') return json(200, { position: await client.position(url.searchParams.get('type'), url.searchParams.get('id')) });
       const file = url.pathname === '/search/' ? 'search/index.html' : url.pathname.slice(1);
