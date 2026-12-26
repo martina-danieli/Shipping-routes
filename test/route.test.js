@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { averageSpeed, bearing, currentLeg, distance, plan, windEffect } from '../lib/route.js';
+import { arrivedAt, averageSpeed, bearing, currentLeg, distance, plan, windEffect } from '../lib/route.js';
 
 const read = (f) => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url)));
 const voyage = read('voyage.json');
@@ -37,6 +37,16 @@ test('average speed needs time under way and is plausible', () => {
   const avg = averageSpeed(voyage);
   assert.ok(avg === null || (avg > 0 && avg < 25), `got ${avg}`);
   assert.equal(averageSpeed({ ...voyage, fix: { ...voyage.fix, time: voyage.departure.time } }), null);
+});
+
+test('updates end only when the ship has stopped at its declared destination', () => {
+  const at = (lat, lon, hour) => ({ lat, lon, time: `2026-12-31T${hour}:00:00Z` });
+  const stopped = { ...voyage, fix: at(36.13, -5.36, '06') };
+  assert.equal(arrivedAt(stopped, at(36.13, -5.37, '12'), 'Gibraltar'), 'Gibraltar');
+  assert.equal(arrivedAt(stopped, at(36.13, -5.37, '12'), 'Port Said'), null, 'a stop on the way');
+  assert.equal(arrivedAt(stopped, at(36.13, -5.37, '12'), 'Valletta'), null, 'a port not on the route');
+  assert.equal(arrivedAt(stopped, at(36.0, -5.1, '07'), 'Gibraltar'), null, 'still moving');
+  assert.equal(arrivedAt(voyage, at(36.13, -5.36, '12'), 'Gibraltar'), null, 'only just reached');
 });
 
 test('wind effect is relative to heading', () => {
