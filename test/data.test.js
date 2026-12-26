@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseShipNext } from '../lib/shipnext.js';
+import { parseVesselApi } from '../lib/vesselapi.js';
 import { weatherAt, windAt } from '../lib/weather.js';
 
 const page = (position, updated) => `<title>X, IMO 9812262</title><span>Last Position update: <!-- -->${updated}</span>
@@ -17,6 +18,25 @@ test('ShipNext: position, UTC time, and the ETA converted from local time', () =
 test('ShipNext: refuses another ship or a page without a position', () => {
   assert.throws(() => parseShipNext(page(`046° 47' 47" N / 004° 13' 36" W`, '12/26/2026, 06:40 AM'), '1111111'));
   assert.throws(() => parseShipNext('<p>IMO 9812262</p>', '9812262'));
+});
+
+const answer = (position, eta) => ({
+  vesselPosition: { imo: 9812262, latitude: 46.123456, longitude: -3.5, timestamp: '2026-12-26T11:07:54.27Z', suspected_glitch: false, cog: 148.2, sog: 8, ...position },
+  vesselEta: { destination: 'GBTYN > GIGIB', destination_port: 'GIGIB', eta: '2026-12-31T08:00:00Z', ...eta },
+});
+
+test('VesselAPI: position, reported speed and course, destination and ETA', () => {
+  assert.deepEqual(parseVesselApi(answer(), '9812262'),
+    { lat: 46.12346, lon: -3.5, time: '2026-12-26T11:07Z', speed: 8, course: 148.2, port: 'Gibraltar', eta: '2026-12-31T08:00Z' });
+  const other = parseVesselApi(answer({ sog: 102.3 }, { destination: 'GBTYN > BILBAO', destination_port: '', eta: '2026-01-01T00:00:00Z' }), '9812262');
+  assert.deepEqual([other.speed, other.course, other.port, other.eta], [null, null, 'BILBAO', null]);
+  assert.equal(parseVesselApi({ vesselPosition: answer().vesselPosition }, '9812262').port, null);
+});
+
+test('VesselAPI: refuses another ship, a GPS error or an empty answer', () => {
+  assert.throws(() => parseVesselApi(answer(), '1111111'));
+  assert.throws(() => parseVesselApi(answer({ suspected_glitch: true }), '9812262'));
+  assert.throws(() => parseVesselApi({}, '9812262'));
 });
 
 // Wind from the west at 10 knots, rising to 20 after six hours.
