@@ -18,7 +18,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      # Paused: ShipNext's terms (https://shipnext.com/legal) do not allow reuse of its data without written consent.
+      # If they agree, add a repository variable SHIPNEXT_ALLOWED with the value yes.
       - id: position
+        if: vars.SHIPNEXT_ALLOWED == 'yes'
         run: node scripts/fetch-position.mjs
         continue-on-error: true
       - id: weather
