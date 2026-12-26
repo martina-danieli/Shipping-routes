@@ -6,14 +6,16 @@ It currently follows the heavy load carrier **Topaz Danube** (IMO 9812262) from 
 
 ## Where the data comes from
 
-`.github/workflows/update.yml` runs on GitHub four times a day (03:23, 09:23, 15:23 and 21:23 UTC, sometimes a little later). It needs no server, key or Claude session. It stops collecting only when the ship has stopped at the destination it declares, currently Gibraltar. If the ship declares another destination, the updates continue; for a port that is not in `route`, add it there so that the arrival can be recognised.
+`.github/workflows/update.yml` runs on GitHub four times a day (03:23, 09:23, 15:23 and 21:23 UTC, sometimes a little later). It needs no server or Claude session, and the only key is optional. It stops collecting only when the ship has stopped at the destination it declares, currently Gibraltar. If the ship declares another destination, the updates continue; for a port that is not in `route`, add it there so that the arrival can be recognised.
 
-- **Position:** `scripts/fetch-position.mjs` reads the ship's public ShipNext page. That page gives no speed or course, so the script works out the averages since the previous report, and the page labels them as calculated.
+- **Position:** `scripts/fetch-position.mjs` asks [VesselAPI](https://vesselapi.com/) first, which gives the speed and course the ship itself reports. If that fails or has nothing new, it reads the ship's public ShipNext page. That page gives no speed or course, so the script works out the averages since the previous report, and the page labels them as calculated.
 - **Wind, temperature and rain:** `scripts/fetch-weather.mjs` downloads MET Norway forecasts at more than a thousand points: every 1° around the next five days of the voyage, and every 2.5° along the whole route. The page draws the moving wind from them.
 - **Gusts and waves:** the page asks [Open-Meteo](https://open-meteo.com/) when it opens, because MET Norway has neither for most of the route.
 - **Route:** only Gibraltar is a destination declared by the ship. The path is simplified, and Port Said and Hormuz are assumed.
 
 In open sea there may be no new report; the page then estimates where the ship should be and says how old the last one is. If a source fails, the workflow run is marked as failed and the page keeps the last data. To update at any time, open **Actions > Update ship and weather > Run workflow**.
+
+To turn VesselAPI on, add its key as a repository secret called `VESSELAPI_KEY` (**Settings > Secrets and variables > Actions**). Without it, only ShipNext is used. The free plan allows 150 calls a month and the schedule uses up to 124. VesselAPI asks you to write to them before showing its data to the users of a product, so do that before adding the key.
 
 MET Norway asks users of its service to say how they can be reached. To do so, add a repository variable called `CONTACT` with a web page or address.
 
