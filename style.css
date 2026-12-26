@@ -25,6 +25,7 @@ button { padding: 7px 14px; cursor: pointer; }
 button[aria-pressed=true] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 :focus-visible { outline: 3px solid var(--route); outline-offset: 2px; }
 .views { display: flex; } .views button:first-child { border-radius: 4px 0 0 4px; } .views button:last-child { border-radius: 0 4px 4px 0; margin-left: -1px; }
+.languages { justify-content: flex-end; margin-bottom: 16px; }
 .legend { margin: 0; display: flex; gap: 10px; align-items: center; font-size: .9rem; color: var(--soft); }
 #ramp { display: flex; font-style: normal; } #ramp b { width: 34px; padding: 2px 0; text-align: center; font-weight: 400; color: #14262f; }
 #map { position: relative; margin: 12px 0; height: min(72vh, 640px); min-height: 380px; border: 1px solid var(--coast); overflow: hidden; background: var(--sea); }

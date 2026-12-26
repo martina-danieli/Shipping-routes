@@ -1,3 +1,4 @@
+import { LANGUAGES, pickLanguage } from './lib/i18n.js';
 import { averageSpeed, compass, plan, windEffect } from './lib/route.js';
 import { loadAlong, loadWind } from './lib/weather.js';
 
@@ -7,13 +8,41 @@ const RAD = Math.PI / 180;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const RAMP = [[0, '#f3f3d2'], [8, '#c4e3c9'], [16, '#83cad0'], [24, '#549fcb'], [32, '#6f73bd'], [40, '#9a4f9b']];
 
+/* ---------- language ---------- */
+let saved = null;
+try { saved = localStorage.getItem('language'); } catch { /* storage can be blocked */ }
+let t, day, stamp;
+let showVoyage = () => {}; // set once the voyage has loaded
+function setLanguage(code) {
+  t = LANGUAGES[code];
+  const fmt = (o) => { const f = new Intl.DateTimeFormat(t.locale, o); return (time) => f.format(time); };
+  day = fmt({ weekday: 'short', day: 'numeric', month: 'short' });
+  stamp = fmt({ weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  document.documentElement.lang = code;
+  document.title = t.page.title;
+  document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t.page[el.dataset.t]; });
+  document.querySelectorAll('[data-t-label]').forEach((el) => el.setAttribute('aria-label', t.page[el.dataset.tLabel]));
+  document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === code));
+  showVoyage();
+}
+for (const b of document.querySelectorAll('[data-lang]'))
+  b.onclick = () => {
+    setLanguage(b.dataset.lang);
+    try { localStorage.setItem('language', b.dataset.lang); } catch { /* the choice lasts until the page closes */ }
+  };
+setLanguage(pickLanguage(saved, navigator.languages));
+const num = (v, digits = 0) => v.toLocaleString(t.locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const portName = (port) => t.ports[port] ?? port;
+const wind = (deg) => t.compass[LANGUAGES.en.compass.indexOf(compass(deg))];
+
 const read = async (file) => {
   const res = await fetch(file, { cache: 'no-cache' });
   if (!res.ok) throw new Error(`${file}: ${res.status}`);
   return res.json();
 };
 const [voyage, land] = await Promise.all([read('data/voyage.json'), read('data/land.json')]).catch((err) => {
-  $('status').textContent = 'The voyage data could not be loaded. Reload the page to try again.';
+  showVoyage = () => { $('status').textContent = t.loadFailed; };
+  showVoyage();
   throw err;
 });
 
@@ -31,11 +60,9 @@ let field = null; // wind loader for the current view
 let frozen = null; // that field at the selected time
 let proj = null;
 let request = 0;
+let forecast = null; // { stops, data }, or { failed: true }
 
-const fmt = (o) => { const f = new Intl.DateTimeFormat('en-GB', o); return (t) => f.format(t); };
-const day = fmt({ weekday: 'short', day: 'numeric', month: 'short' });
-const stamp = fmt({ weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-const coord = ([la, lo]) => `${Math.abs(la).toFixed(2)}° ${la < 0 ? 'S' : 'N'}, ${Math.abs(lo).toFixed(2)}° ${lo < 0 ? 'W' : 'E'}`;
+const coord = ([la, lo]) => `${num(Math.abs(la), 2)}° ${wind(la < 0 ? 180 : 0)}, ${num(Math.abs(lo), 2)}° ${wind(lo < 0 ? 270 : 90)}`;
 const time = () => now + hours * HOUR;
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
@@ -143,7 +170,6 @@ let streakColour = css('--streak');
 
 function drawTop() {
   const { w, h, to } = proj;
-  const t = time();
   top.clearRect(0, 0, w, h);
   top.lineJoin = top.lineCap = 'round';
   top.beginPath();
@@ -199,12 +225,12 @@ function drawTop() {
     top.stroke();
   };
 
-  const ship = course.at(t);
+  const ship = course.at(time());
   const s = to(ship.position);
   boxes.push([s[0] - 13, s[1] - 13, s[0] + 13, s[1] + 13]);
   const marks = view === 'near'
     ? [1, 2, 3, 4, 5].map((d) => [course.at(now + d * 24 * HOUR).position, day(now + d * 24 * HOUR)])
-    : voyage.route.filter((p) => p.port).map((p) => [p.at, p.port]);
+    : voyage.route.filter((p) => p.port).map((p) => [p.at, portName(p.port)]);
   marks.forEach(([p]) => dot(p, 4.5));
   marks.forEach(([p, text]) => label(text, to(p)));
 
@@ -226,18 +252,18 @@ function drawTop() {
 function setTime(h) {
   hours = h;
   $('hours').value = h;
-  $('when').textContent = h < 1 ? 'Now' : stamp(time());
+  $('when').textContent = h < 1 ? t.now : stamp(time());
   $('hours').setAttribute('aria-valuetext', stamp(time()));
   frozen = field?.(time()) ?? null;
   const ship = course.at(time());
-  let text = `Estimated position ${coord(ship.position)}.`;
+  let text = t.estimate(coord(ship.position));
   const uv = frozen?.(...ship.position);
   if (uv) {
     const knots = Math.hypot(...uv);
     const from = (Math.atan2(-uv[0], -uv[1]) / RAD + 360) % 360;
-    text += ` Wind ${knots.toFixed(0)} knots from the ${compass(from)}: ${windEffect(knots, from, ship.heading)}.`;
+    text += ` ${t.windHere(num(knots), wind(from), t.effects[windEffect(knots, from, ship.heading)])}`;
   }
-  $('readout').textContent = arrived ? `In ${arrived.port}.` : ship.arrived ? 'The ship should have reached the end of the route.' : text;
+  $('readout').textContent = arrived ? t.inPort(portName(arrived.port)) : ship.arrived ? t.routeEnd : text;
   drawWind();
   drawTop();
 }
@@ -254,32 +280,37 @@ const row = (cells) => {
 
 function showEtas() {
   $('etas').replaceChildren(...course.etas.map((e) => row([
-    [e.port], [arrived ? `Arrived, reported ${stamp(Date.parse(arrived.time))}` : stamp(e.time)],
+    [portName(e.port)], [arrived ? t.arrivedCell(stamp(Date.parse(arrived.time))) : stamp(e.time)],
     [e.port === declared?.port && declared.eta ? stamp(Date.parse(declared.eta)) : '–'],
-    [`${Math.round(e.nm).toLocaleString('en-GB')} nm`, true],
+    [`${num(e.nm)} ${t.nm}`, true],
   ])));
 }
 
 async function showWeather() {
   const id = request;
   const stops = [1, 2, 3, 4, 5].map((d) => ({ time: now + d * 24 * HOUR, ...course.at(now + d * 24 * HOUR) }));
-  try {
-    const data = await loadAlong(stops);
-    if (id !== request) return;
-    const effects = data.map((w, i) => (w.wind == null ? null : windEffect(w.wind, w.from, stops[i].heading)));
-    const list = (v, unit, n = 0) => (v == null ? '–' : `${v.toFixed(n)} ${unit}`);
-    $('days').replaceChildren(...stops.map((s, i) => row([
-      [stamp(s.time)], [coord(s.position)],
-      [data[i].wind == null ? '–' : `${list(data[i].wind, 'kn')} from ${compass(data[i].from)}`],
-      [arrived ? '–' : effects[i] ?? '–'], [list(data[i].gust, 'kn'), true], [list(data[i].wave, 'm', 1), true],
-    ])));
-    const against = stops.filter((_, i) => effects[i] === 'headwind' && data[i].wind >= 15).map((s) => day(s.time));
-    $('outlook').textContent = arrived ? `Forecast for ${arrived.port}.` : against.length
-      ? `Headwinds of 15 knots or more on ${against.join(', ')}. The ship may slow down, so arrivals could slip.`
-      : 'No strong headwinds at the daily positions, so weather is unlikely to delay the ship much.';
-  } catch {
-    if (id === request) $('outlook').textContent = 'The forecast could not be loaded. Reload the page to try again.';
+  const next = await loadAlong(stops).then((data) => ({ stops, data }), () => ({ failed: true }));
+  if (id !== request) return;
+  forecast = next;
+  showForecast();
+}
+
+function showForecast() {
+  if (!forecast || forecast.failed) {
+    $('outlook').textContent = forecast ? t.forecastFailed : t.forecastLoading;
+    $('days').replaceChildren();
+    return;
   }
+  const { stops, data } = forecast;
+  const effects = data.map((w, i) => (w.wind == null ? null : windEffect(w.wind, w.from, stops[i].heading)));
+  const amount = (v, unit, digits) => (v == null ? '–' : `${num(v, digits)} ${unit}`);
+  $('days').replaceChildren(...stops.map((s, i) => row([
+    [stamp(s.time)], [coord(s.position)],
+    [data[i].wind == null ? '–' : t.windCell(amount(data[i].wind, 'kn'), wind(data[i].from))],
+    [arrived ? '–' : t.effects[effects[i]] ?? '–'], [amount(data[i].gust, 'kn'), true], [amount(data[i].wave, 'm', 1), true],
+  ])));
+  const against = stops.filter((_, i) => effects[i] === 'headwind' && data[i].wind >= 15).map((s) => day(s.time));
+  $('outlook').textContent = arrived ? t.forecastFor(portName(arrived.port)) : against.length ? t.headwinds(against) : t.noHeadwinds;
 }
 
 async function refreshField() {
@@ -303,9 +334,24 @@ function rebuild() {
   refreshField();
 }
 
+function showStatus() {
+  const age = (Date.now() - Date.parse(fix.time)) / HOUR;
+  const from = portName(voyage.departure.port);
+  document.title = `${vessel.name} | ${t.page.title}`;
+  $('name').textContent = vessel.name;
+  $('status').textContent = arrived
+    ? t.arrivedStatus(portName(arrived.port), from, stamp(Date.parse(arrived.time)))
+    : t.status({
+      to: portName(declared?.port ?? course.etas[0]?.port), from, ago: t.ago(age), at: coord([fix.lat, fix.lon]),
+      speed: num(fix.speed, 1), calculated: fix.calculated, old: age > 36,
+    });
+  $('basis').textContent = arrived ? t.complete : average ? t.basisAverage(num(average, 1))
+    : fix.calculated ? t.basisCalculated : t.basisReported;
+}
+
 /* ---------- controls ---------- */
 let playing = false;
-const play = (on) => { playing = on; $('play').textContent = on ? 'Pause' : 'Play'; };
+const play = (on) => { playing = on; $('play').textContent = on ? t.pause : t.play; };
 $('play').onclick = () => { if (!playing && hours >= 120) setTime(0); play(!playing); };
 $('hours').oninput = (e) => { play(false); setTime(+e.target.value); };
 for (const b of document.querySelectorAll('[data-view]'))
@@ -351,21 +397,18 @@ function frame(t) {
 }
 
 /* ---------- start ---------- */
-const age = (Date.now() - Date.parse(fix.time)) / HOUR;
-const ago = age < 1 ? 'less than an hour ago' : age < 48 ? `${Math.round(age)} hours ago` : `${Math.round(age / 24)} days ago`;
-document.title = `${vessel.name} | Shipping routes`;
-$('name').textContent = vessel.name;
-$('status').textContent = `Bound for ${declared?.port ?? course.etas[0]?.port} from ${voyage.departure.port}. Last reported ${ago} at ${coord([fix.lat, fix.lon])}, ${fix.calculated ? `averaging about ${fix.speed} knots since the report before (calculated)` : `making ${fix.speed} knots`}.${age > 36 ? ' That report is old, so treat the estimates below with caution.' : ''}`;
-if (arrived) $('status').textContent = `Arrived in ${arrived.port} from ${voyage.departure.port}. Reported in port on ${stamp(Date.parse(arrived.time))}. Daily updates have ended.`;
 $('source').textContent = fix.source;
 $('speed').value = speed;
 $('speed').parentElement.hidden = Boolean(arrived);
-$('basis').textContent = arrived ? 'This voyage is complete.' : average
-  ? `Set to the average since departure, ${average.toFixed(1)} knots. Change it to see how the arrivals move.`
-  : fix.calculated ? 'Set to the speed calculated between the last two reports. Change it to see how the arrivals move.'
-  : 'Set to the last reported speed. Change it to see how the arrivals move.';
 $('ramp').replaceChildren(...RAMP.map(([v, c]) => Object.assign(document.createElement('b'), { textContent: v, style: `background:${c}` })));
-showEtas();
+showVoyage = () => {
+  showStatus();
+  play(playing);
+  showEtas();
+  showForecast();
+  if (proj) setTime(hours);
+};
+showVoyage();
 rebuild();
 showWeather();
 requestAnimationFrame(frame);
