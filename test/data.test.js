@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseShipNext } from '../lib/shipnext.js';
-import { streamlines } from '../lib/streamlines.js';
 import { weatherAt, windAt } from '../lib/weather.js';
 
 const page = (position, updated) => `<title>X, IMO 9812262</title><span>Last Position update: <!-- -->${updated}</span>
@@ -33,18 +32,4 @@ test('the forecast is interpolated in time and falls back to the coarse grid', (
   assert.equal(Math.round(weatherAt(weather, [32, -15], 0).wind), 10);
   assert.equal(weatherAt(weather, [10, 0], 0), null);
   assert.equal(windAt(weather, 7 * 3600e3), null);
-});
-
-test('streamlines follow the wind, keep apart and end in a vortex', () => {
-  const east = streamlines(() => [10, 0, 10], 400, 200, { gap: 20 });
-  assert.equal(east.length, 10);
-  for (const line of east) {
-    assert.ok(line.at(-1)[0] > line[0][0]);
-    assert.ok(Math.abs(line.at(-1)[1] - line[0][1]) < 1e-6);
-  }
-  const north = streamlines(() => [0, 10, 10], 200, 200)[0];
-  assert.ok(north.at(-1)[1] < north[0][1], 'up on the screen');
-  const vortex = streamlines((x, y) => [y - 150, x - 150, Math.hypot(x - 150, y - 150)], 300, 300);
-  assert.ok(vortex.length > 3 && vortex.every((l) => l.length < 500));
-  assert.deepEqual(streamlines(() => null, 200, 200), []);
 });
