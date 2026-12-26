@@ -29,6 +29,10 @@ Times are in UTC, speed is in knots, and west and south are negative. The script
 
 Change `vessel`, `departure`, `fix`, `declared` and `route` in the same file. `route` is a list of `[latitude, longitude]` points; give a point a `port` name to get an arrival time there, and `delayHours` for a stop such as a canal transit. Then run the tests, which check that the route does not cross land.
 
+## Languages
+
+The page is in English and Italian, with a switch at the top. It starts in the browser's language, or English if that is neither, and remembers the choice on that device. All the text is in `lib/i18n.js`; to add a language, copy a block there, translate it, and add a button with its code in `index.html`.
+
 ## Run it
 
 ```sh

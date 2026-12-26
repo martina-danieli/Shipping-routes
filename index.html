@@ -10,23 +10,27 @@
 </head>
 <body>
 <header>
-  <h1 id="name">Shipping routes</h1>
-  <p id="status">Loading the voyage…</p>
+  <div class="views languages" role="group" aria-label="Language" data-t-label="language">
+    <button type="button" data-lang="en" lang="en" aria-pressed="true">English</button>
+    <button type="button" data-lang="it" lang="it" aria-pressed="false">Italiano</button>
+  </div>
+  <h1 id="name" data-t="title">Shipping routes</h1>
+  <p id="status" data-t="loading">Loading the voyage…</p>
 </header>
 
 <main>
-  <section class="chart" aria-label="Map">
+  <section class="chart" aria-label="Map" data-t-label="map">
     <div class="bar">
-      <div class="views" role="group" aria-label="Map area">
-        <button type="button" data-view="near" aria-pressed="true">Next 5 days</button>
-        <button type="button" data-view="full" aria-pressed="false">Whole route</button>
+      <div class="views" role="group" aria-label="Map area" data-t-label="mapArea">
+        <button type="button" data-view="near" aria-pressed="true" data-t="near">Next 5 days</button>
+        <button type="button" data-view="full" aria-pressed="false" data-t="full">Whole route</button>
       </div>
-      <p id="legend" class="legend"><span>Wind, knots (thicker lines are stronger)</span><i id="ramp"></i></p>
+      <p id="legend" class="legend"><span data-t="windKnots">Wind, knots (thicker lines are stronger)</span><i id="ramp"></i></p>
     </div>
-    <div id="map"><canvas id="base"></canvas><canvas id="wind"></canvas><canvas id="top" role="img" aria-label="Route map"></canvas></div>
+    <div id="map"><canvas id="base"></canvas><canvas id="wind"></canvas><canvas id="top" role="img" aria-label="Route map" data-t-label="routeMap"></canvas></div>
     <div class="time">
-      <button type="button" id="play" aria-label="Play the next five days">Play</button>
-      <input type="range" id="hours" min="0" max="120" step="1" value="0" aria-label="Hours from now">
+      <button type="button" id="play">Play</button>
+      <input type="range" id="hours" min="0" max="120" step="1" value="0" aria-label="Hours from now" data-t-label="hoursFromNow">
       <output id="when" for="hours"></output>
     </div>
     <p id="readout" aria-live="off"></p>
@@ -34,29 +38,29 @@
 
   <section>
     <div class="head">
-      <h2>Arrivals</h2>
-      <label>Speed <input type="number" id="speed" min="1" max="25" step="0.1" inputmode="decimal"> knots</label>
+      <h2 data-t="arrivals">Arrivals</h2>
+      <label><span data-t="speed">Speed</span> <input type="number" id="speed" min="1" max="25" step="0.1" inputmode="decimal"> <span data-t="knots">knots</span></label>
     </div>
     <p id="basis" class="note"></p>
     <div class="scroll"><table>
-      <thead><tr><th>Port</th><th>Estimated</th><th>Declared by ship</th><th class="num">Distance</th></tr></thead>
+      <thead><tr><th data-t="port">Port</th><th data-t="estimated">Estimated</th><th data-t="declared">Declared by ship</th><th class="num" data-t="distance">Distance</th></tr></thead>
       <tbody id="etas"></tbody>
     </table></div>
   </section>
 
   <section>
-    <h2>Weather along the way</h2>
+    <h2 data-t="weather">Weather along the way</h2>
     <p id="outlook" class="note">Loading the forecast…</p>
     <div class="scroll"><table>
-      <thead><tr><th>When</th><th>Position</th><th>Wind</th><th>Effect</th><th class="num">Gusts</th><th class="num">Waves</th><th class="num">Air</th><th class="num">Rain, 6 h</th></tr></thead>
+      <thead><tr><th data-t="when">When</th><th data-t="position">Position</th><th data-t="wind">Wind</th><th data-t="effect">Effect</th><th class="num" data-t="gusts">Gusts</th><th class="num" data-t="waves">Waves</th><th class="num" data-t="air">Air</th><th class="num" data-t="rain">Rain, 6 h</th></tr></thead>
       <tbody id="days"></tbody>
     </table></div>
   </section>
 </main>
 
 <footer>
-  <p>Positions after the last report are estimates at a steady speed along a simplified route. Not for navigation.</p>
-  <p>Wind, temperature and rain based on data from <a href="https://api.met.no/">MET Norway</a><span id="forecast"></span>, interpolated; gusts and waves by <a href="https://open-meteo.com/">Open-Meteo</a> (both <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Coastlines from <a href="https://www.naturalearthdata.com/">Natural Earth</a>. Ship position from <span id="source"></span>.</p>
+  <p data-t="disclaimer">Positions after the last report are estimates at a steady speed along a simplified route. Not for navigation.</p>
+  <p><span data-t="weatherBy">Wind, temperature and rain interpolated from</span> <a href="https://api.met.no/">MET Norway</a><span id="forecast"></span>; <span data-t="seaBy">gusts and waves by</span> <a href="https://open-meteo.com/">Open-Meteo</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). <span data-t="coastlines">Coastlines from</span> <a href="https://www.naturalearthdata.com/">Natural Earth</a>. <span data-t="shipPosition">Ship position from</span> <span id="source"></span>.</p>
 </footer>
 <script type="module" src="app.js"></script>
 </body>
