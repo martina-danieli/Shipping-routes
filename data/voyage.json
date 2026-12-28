@@ -1,7 +1,7 @@
 {
   "vessel": { "name": "Topaz Danube", "imo": "9812262", "mmsi": "538007332", "type": "Heavy load carrier", "flag": "Marshall Islands" },
   "departure": { "port": "London Gateway", "time": "2026-12-23T11:44:00Z" },
-  "fix": { "lat": 44.21083, "lon": -7.50194, "speed": 7.6, "course": 264, "time": "2026-12-28T00:46:00Z", "source": "ShipNext (AIS)", "calculated": true },
+  "fix": { "lat": 44.26806, "lon": -9.14361, "speed": 7.2, "course": 273, "time": "2026-12-28T10:36:00Z", "source": "ShipNext (AIS)", "calculated": true },
   "declared": { "port": "Gibraltar", "eta": "2026-12-31T07:00:00Z" },
   "route": [
     { "at": [51.5, 0.55], "port": "London Gateway" },
